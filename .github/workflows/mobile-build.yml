@@ -53,6 +53,10 @@ on:
         description: 同一份 AAB/IPA 构建后直接上传 Play/TestFlight（默认关闭）
         default: false
         type: boolean
+      skip_github_artifacts:
+        description: 跳过 GitHub Actions 产物和 Release 附件（仅上传 TestFlight 时勾选）
+        default: false
+        type: boolean
       play_track:
         description: Play 上传轨道；production 也仅创建 draft
         default: internal
@@ -255,7 +259,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
         run: node scripts/artifacts.mjs collect
       - name: Deliver artifact and provenance
-        if: vars.UPLOAD_BUILD_ARTIFACTS == 'true'
+        if: vars.UPLOAD_BUILD_ARTIFACTS == 'true' && !inputs.skip_github_artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.prepare.outputs.artifact_group }}
@@ -323,7 +327,7 @@ jobs:
           export IOS_IPA_PATH="$GITHUB_WORKSPACE/dist/$MOBILE_ARTIFACT_NAME"
           bundle exec fastlane ios upload_testflight
       - name: Archive in GitHub Release
-        if: vars.ARCHIVE_RELEASE == 'true'
+        if: vars.ARCHIVE_RELEASE == 'true' && !inputs.skip_github_artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
